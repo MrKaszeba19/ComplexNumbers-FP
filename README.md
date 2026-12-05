@@ -46,13 +46,12 @@ I decided to write my own complex numbers mechanism, as FreePascal's built-in me
 - `frac`
 - tetration and superlogarithm
 
-=======
 ## Issues
 
 - The complex type substitutes `Extended` type almost plug and play, except for:
   * inequalities (for mathematical reasons one can't set any linear order for complex numbers) 
   * putting them into `write`/`writeln` - they must be cast with `AnsiString()`.
-- Bernoulli numbers generation may produce wrong results at `n >= 40`.
+- Bernoulli numbers generation may produce wrong results at `n >= 40` (**fixed**).
 - Infinite power tower may not produce accurate results when approaching the convergence borders for real numbers.
 
 ## References

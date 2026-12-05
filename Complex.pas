@@ -1522,43 +1522,93 @@ end;
 // --------------------------------------------------------
 // riemann zeta function
 
-// compute Bernoulli number B_n - works badly on large ones
+// compute Bernoulli number B_n
+
+// approximation for n>27
+function bernoulli_num_ln(n: IntegerType): ComplexType;
+var
+    k, m, terms: IntegerType;
+    sign: Integer;
+    twoPi, fact, zeta, term, sum, lnTerm: RealType;
+    B: ComplexType;
+begin
+    // base cases
+    if n = 0 then Exit(1);
+    if n = 1 then Exit(0.5);
+    if (n < 0) or Odd(n) then Exit(0); 
+
+    // even positive index: n = 2k
+    k := n div 2;
+    sign := 1;
+    if Odd(k) then sign := -1; // (-1)^{k+1}
+
+    twoPi := 2 * C_PI;
+
+    // todo: remove this unreachable code
+    if n <= 20 then
+    begin
+        fact := 1;
+        for m := 1 to n do
+            fact := fact * m;
+        term := fact / Power(twoPi, n);
+    end else begin
+        // logarithmic computation to avoid intermediate overflow
+        lnTerm := 0;
+        for m := 1 to n do
+            lnTerm := lnTerm + system.ln(m);
+        lnTerm := lnTerm - n * system.ln(twoPi);
+        term := system.exp(lnTerm);
+    end;
+
+    sum := 1;
+    terms := 10 + (k div 10); // more terms for smaller k
+    for m := 2 to terms do
+        sum := sum + Power(1/m, n);
+    zeta := sum;
+    B.Re := -sign * 2 * term * zeta;
+    B.Im := 0;
+    Result := B;
+end;
+
 function bernoulli_num(n : IntegerType) : ComplexType;
 var
     i, k : IntegerType;
     s    : ComplexType;
     B    : array of ComplexType;
 begin
-    if (n > 10)
+    if n = 0 then Exit(1);
+    if n = 1 then Exit(0.5); 
+    if (n < 0) or Odd(n) then Exit(0);
+    if (n > 27)
         then SetLength(B, n+1)
-        else SetLength(B, 10+1);
+        else SetLength(B, 28);
     B[0] := 1;
     B[1] := 0.5;
-    B[2] := 0.16666666666666666666666666666667;  // 1/6
-    B[4] := -0.0333333333333333333333333333333; // -1/30
-    B[6] := 0.02380952380952380952380952380952; // 1/42
-    B[8] := -0.0333333333333333333333333333333; // -1/30
-    B[10] := 0.0757575757575757575757575757576; // 5/66
+    B[2] := -1/6;
+    B[4] := -1/30; 
+    B[6] := 1/42; 
+    B[8] := -1/30;
+    B[10] := 5/66;
+    B[12] := -691/2730;
+    B[14] := 7/6;
+    B[16] := -3617/510;
+    B[18] := 43867/798; 
+    B[20] := -174611/330; 
+    B[22] := 854513/138;
+    B[24] := -236364091/2730;
+    B[26] := 8553103/6;
     i := 3;
     while (i <= n) do
     begin
         B[i] := 0;
         i := i + 2;
     end;
-    if (n >= 12) and (n mod 2 = 0) then
-    begin
-        i := 12;
-        while (i <= n) do
-        begin
-            B[i] := 1;
-            s := 0.0;
-            for k := 0 to i-1 do
-                s := s + 1.0 * B[k] * newton_intt(i,k) / (i - k + 1.0);
-            B[i] := 1-s;
-            i := i+2;
-        end;
+    if (n > 27) then begin // from n=27 onwards ln method is more accurate
+        B[27] := bernoulli_num_ln(n); 
+        Result := B[27];
+    end else begin
+        Result := B[n];
     end;
-    Result := B[n];
 end;
 
 function DirichletEta(z : ComplexType) : ComplexType;
